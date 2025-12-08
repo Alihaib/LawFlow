@@ -1,123 +1,113 @@
-// app/tasks.jsx
-
-import { useEffect, useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ScrollView, Text, View, TouchableOpacity, StyleSheet } from "react-native";
 import { useAuth } from "../src/context/AuthContext";
 import { getTasksForUser } from "../src/firebase/taskFunctions";
+import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
+import { colors } from "../src/styles/theme";
 
 export default function Tasks() {
   const { user } = useAuth();
-  const router = useRouter();
-
   const [tasks, setTasks] = useState([]);
+  const router = useRouter();
 
   useEffect(() => {
     if (user?.email) loadTasks();
   }, [user]);
 
   const loadTasks = async () => {
-    try {
-      const data = await getTasksForUser(user.email);
-      setTasks(data);
-    } catch (e) {
-      console.log("Error loading tasks:", e);
-    }
+    const data = await getTasksForUser(user.email);
+    setTasks(data);
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.title}>המשימות שלי</Text>
+    <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+        <Text style={styles.header}>המשימות שלי</Text>
 
-      <TouchableOpacity
-        style={styles.addButton}
-        onPress={() => router.push("/create-task")}
-      >
-        <Text style={styles.addButtonText}>+ משימה חדשה</Text>
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.addButton}
+          onPress={() => router.push("/create-task")}
+        >
+          <Text style={styles.addButtonText}>+ משימה חדשה</Text>
+        </TouchableOpacity>
 
-      {tasks.length === 0 ? (
-        <Text style={styles.empty}>אין משימות להצגה</Text>
-      ) : (
-        tasks.map((task) => (
-          <View key={task.id} style={styles.card}>
-            <Text style={styles.cardTitle}>{task.title}</Text>
-            <Text style={styles.cardDesc}>{task.description}</Text>
+        {tasks.length === 0 ? (
+          <Text style={styles.empty}>אין משימות להצגה</Text>
+        ) : (
+          tasks.map((t) => (
+            <View key={t.id} style={styles.taskCard}>
+              <Text style={styles.taskTitle}>{t.title}</Text>
+              <Text style={styles.taskDesc}>{t.description}</Text>
 
-            <Text style={styles.chip}>נוצר על ידי: {task.createdByEmail}</Text>
-            <Text style={styles.chipPurple}>הוקצה ל: {task.assignedToEmail}</Text>
-          </View>
-        ))
-      )}
-
-      <TouchableOpacity onPress={() => router.replace("/dashboard")}>
-        <Text style={styles.back}>↩ חזרה לדשבורד</Text>
-      </TouchableOpacity>
-    </ScrollView>
+              <Text style={styles.chipBlue}>נוצר על ידי: {t.createdByEmail}</Text>
+              <Text style={styles.chipPurple}>הוקצה ל: {t.assignedToEmail}</Text>
+            </View>
+          ))
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-const bg = "#050816";
-const cardBg = "#111827";
-const primary = "#4C6FFF";
-
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
-    backgroundColor: bg,
-    padding: 20,
+    backgroundColor: colors.background,
+    paddingTop: 60,
+    paddingHorizontal: 20,
   },
-  title: {
-    color: "#fff",
+  header: {
     fontSize: 26,
     fontWeight: "bold",
-    marginBottom: 16,
+    color: colors.primary,
     textAlign: "right",
+    marginBottom: 18,
   },
   addButton: {
-    backgroundColor: primary,
+    backgroundColor: colors.primary,
     padding: 12,
     borderRadius: 10,
-    marginBottom: 20,
     alignSelf: "flex-start",
+    marginBottom: 20,
   },
   addButtonText: {
-    color: "#fff",
+    color: "#FFF",
+    fontSize: 16,
     fontWeight: "bold",
   },
   empty: {
-    color: "#777",
     textAlign: "center",
-    marginTop: 20,
+    color: colors.textLight,
+    marginTop: 50,
   },
-  card: {
-    backgroundColor: cardBg,
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 12,
+  taskCard: {
+    backgroundColor: colors.card,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 18,
+    marginBottom: 15,
   },
-  cardTitle: {
-    color: "#fff",
+  taskTitle: {
     fontSize: 18,
     fontWeight: "bold",
+    color: colors.text,
     textAlign: "right",
   },
-  cardDesc: {
-    color: "#ccc",
-    marginTop: 4,
+  taskDesc: {
+    color: colors.textLight,
+    marginTop: 5,
     textAlign: "right",
   },
-  chip: {
-    marginTop: 8,
-    color: "#4C6FFF",
+  chipBlue: {
+    marginTop: 10,
+    color: colors.primaryLight,
+    textAlign: "right",
   },
   chipPurple: {
     marginTop: 4,
     color: "#A855F7",
-  },
-  back: {
-    color: "#60A5FA",
-    marginTop: 20,
-    textAlign: "center",
+    textAlign: "right",
   },
 });

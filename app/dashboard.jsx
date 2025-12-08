@@ -1,7 +1,9 @@
-import { useRouter } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useAuth } from "../src/context/AuthContext";
 import { logoutUser } from "../src/firebase/authFunctions";
+import { useRouter } from "expo-router";
+import { colors } from "../src/styles/theme";
 
 export default function Dashboard() {
   const { user, role, loading } = useAuth();
@@ -9,9 +11,11 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <Text style={{ color: "white", fontSize: 20 }}>טוען נתוני משתמש...</Text>
-      </View>
+      <SafeAreaView style={styles.safe}>
+        <Text style={{ color: colors.text, fontSize: 20, textAlign: "center" }}>
+          טוען נתוני משתמש...
+        </Text>
+      </SafeAreaView>
     );
   }
 
@@ -28,140 +32,148 @@ export default function Dashboard() {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <Text style={styles.headerTitle}>לוח הבקרה – LawFlow</Text>
+    <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>פרטי משתמש</Text>
-        <Text style={styles.label}>אימייל:</Text>
-        <Text style={styles.value}>{user?.email}</Text>
+        {/* כותרת עליונה */}
+        <Text style={styles.headerTitle}>לוח הבקרה – LawFlow</Text>
 
-        <Text style={styles.label}>תפקיד במערכת:</Text>
-        <Text style={styles.value}>{roleLabelMap[role] || "לא הוגדר"}</Text>
-      </View>
+        {/* פרטי משתמש */}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>פרטי משתמש</Text>
 
-      {/* כרטיס פעולות לפי תפקיד */}
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>פעולות מהירות</Text>
+          <Text style={styles.label}>אימייל:</Text>
+          <Text style={styles.value}>{user?.email}</Text>
 
-        {role === "admin" && (
-          <>
-            <Text style={styles.actionText}>▪ צפייה וניהול כל המשתמשים במערכת</Text>
-            <TouchableOpacity
-              style={styles.primaryButton}
-              onPress={() => router.push("/users")}
-            >
-              <Text style={styles.primaryButtonText}>ניהול משתמשים</Text>
-            </TouchableOpacity>
-          </>
-        )}
+          <Text style={styles.label}>תפקיד במערכת:</Text>
+          <Text style={styles.value}>{roleLabelMap[role] || "לא הוגדר"}</Text>
+        </View>
 
-        {role === "lawyer" && (
-          <>
-            <Text style={styles.actionText}>▪ צפייה בתיקים פתוחים והקצאת משימות למתמחים</Text>
-            <Text style={styles.actionText}>▪ עדכון סטטוס תיקים ויצירת משימות חדשות</Text>
-          </>
-        )}
+        {/* פעולות מהירות לפי תפקיד */}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>פעולות מהירות</Text>
 
-        {role === "secretary" && (
-          <>
-            <Text style={styles.actionText}>▪ קבלת פניות מלקוחות וניהול לידים</Text>
-            <Text style={styles.actionText}>▪ הפניית לקוחות לעורכי הדין הרלוונטיים</Text>
-          </>
-        )}
+          {role === "admin" && (
+            <>
+              <Text style={styles.actionText}>▪ צפייה וניהול כל המשתמשים במערכת</Text>
 
-        {role === "intern" && (
-          <>
-            <Text style={styles.actionText}>▪ צפייה במשימות שהוקצו לך</Text>
-            <Text style={styles.actionText}>▪ העלאת מסמכים ואישורי ביצוע</Text>
-          </>
-        )}
-                <TouchableOpacity 
-          style={styles.primaryButton}
-          onPress={() => router.push("/tasks")}
-        >
-          <Text style={styles.primaryButtonText}>מעבר למשימות</Text>
+              <TouchableOpacity
+                style={styles.primaryButton}
+                onPress={() => router.push("/users")}
+              >
+                <Text style={styles.primaryButtonText}>ניהול משתמשים</Text>
+              </TouchableOpacity>
+            </>
+          )}
+
+          {role === "lawyer" && (
+            <>
+              <Text style={styles.actionText}>
+                ▪ צפייה בתיקים פתוחים והקצאת משימות למתמחים
+              </Text>
+              <Text style={styles.actionText}>
+                ▪ עדכון סטטוס תיקים ויצירת משימות חדשות
+              </Text>
+            </>
+          )}
+
+          {role === "secretary" && (
+            <>
+              <Text style={styles.actionText}>▪ קבלת פניות מלקוחות וניהול לידים</Text>
+              <Text style={styles.actionText}>▪ הפניית לקוחות לעורכי הדין הרלוונטיים</Text>
+            </>
+          )}
+
+          {role === "intern" && (
+            <>
+              <Text style={styles.actionText}>▪ צפייה במשימות שהוקצו לך</Text>
+              <Text style={styles.actionText}>▪ העלאת מסמכים ואישורי ביצוע</Text>
+            </>
+          )}
+
+          {/* מעבר למשימות */}
+          <TouchableOpacity
+            style={[styles.primaryButton, { marginTop: 20 }]}
+            onPress={() => router.push("/tasks")}
+          >
+            <Text style={styles.primaryButtonText}>מעבר למשימות</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* התנתקות */}
+        <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
+          <Text style={styles.logoutText}>התנתק</Text>
         </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-        <Text style={styles.logoutText}>התנתקות מהמערכת</Text>
-      </TouchableOpacity>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-const bg = "#050816";
-const cardBg = "#111827";
-const primary = "#4C6FFF";
-
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
-    backgroundColor: bg,
-    padding: 20,
+    backgroundColor: colors.background,
+    paddingTop: 60, // 👈 מוריד את כל המסך מטה שלא יעלה על המצלמה
+    paddingHorizontal: 20,
   },
   headerTitle: {
-    color: "#ffffff",
-    fontSize: 26,
-    fontWeight: "bold",
-    marginBottom: 20,
-    textAlign: "right",
+    fontSize: 22,
+    fontWeight: "600",
+    color: colors.primary,
+    textAlign: "center",
+    marginBottom: 16,
+    paddingHorizontal: 10,
+    flexWrap: "wrap",
   },
   card: {
-    backgroundColor: cardBg,
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 16,
+    backgroundColor: colors.card,
+    borderRadius: 15,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 20,
   },
   sectionTitle: {
-    color: "#E5E7EB",
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "bold",
-    marginBottom: 10,
+    color: colors.text,
+    marginBottom: 15,
     textAlign: "right",
   },
   label: {
-    color: "#9CA3AF",
-    fontSize: 14,
+    color: colors.textLight,
     marginTop: 8,
     textAlign: "right",
   },
   value: {
-    color: "#F9FAFB",
+    color: colors.text,
     fontSize: 16,
-    marginTop: 2,
     textAlign: "right",
   },
   actionText: {
-    color: "#D1D5DB",
-    fontSize: 14,
-    marginTop: 6,
+    color: colors.text,
+    fontSize: 15,
+    marginTop: 8,
     textAlign: "right",
   },
   primaryButton: {
-    backgroundColor: primary,
-    paddingVertical: 12,
-    borderRadius: 10,
-    marginTop: 14,
-  },
-  primaryButtonText: {
-    color: "#ffffff",
-    textAlign: "center",
-    fontWeight: "bold",
-    fontSize: 16,
-    
-  },
-  logoutButton: {
-    backgroundColor: "#DC2626",
-    paddingVertical: 12,
-    borderRadius: 10,
+    backgroundColor: colors.primary,
+    padding: 14,
+    borderRadius: 12,
     marginTop: 10,
   },
-  logoutText: {
-    color: "#ffffff",
+  primaryButtonText: {
+    color: "white",
     textAlign: "center",
     fontWeight: "bold",
+  },
+  logoutButton: {
+    marginTop: 10,
+    alignSelf: "center",
+  },
+  logoutText: {
+    color: colors.danger,
     fontSize: 16,
+    fontWeight: "bold",
   },
 });
