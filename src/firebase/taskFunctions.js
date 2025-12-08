@@ -1,4 +1,5 @@
 // src/firebase/taskFunctions.js
+
 import {
   collection,
   addDoc,
@@ -8,57 +9,72 @@ import {
   getDocs,
   Timestamp,
 } from "firebase/firestore";
-import { db } from "./firebaseConfig";
+import { db, auth } from "./firebaseConfig";
 
-// יצירת משימה חדשה
+/**
+ * יצירת משימה חדשה (מבוסס EMAIL)
+ */
 export async function createTask({
   title,
   description,
   priority,
   dueDate,
-  createdBy,
-  createdByRole,
-  assignedTo,
+  assignedToEmail,
 }) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("אין משתמש מחובר");
+
   const tasksRef = collection(db, "tasks");
+
   const docRef = await addDoc(tasksRef, {
     title,
     description,
     priority,
     status: "open",
-    dueDate: dueDate ? Timestamp.fromDate(new Date(dueDate)) : null,
+
+    createdByEmail: user.email,
+    assignedToEmail: assignedToEmail,
+
     createdAt: Timestamp.now(),
-    createdBy,
-    createdByRole,
-    assignedTo,
+    dueDate: dueDate ? Timestamp.fromDate(new Date(dueDate)) : null,
   });
 
   return docRef.id;
 }
 
-// טעינת משימות לפי תפקיד
-export async function getTasksForUser({ role, uid }) {
+/**
+ * טעינת משימות שהוקצו למשתמש + משימות שהוא יצר
+ */
+export async function getTasksForUser(email) {
+  if (!email) return [];
+
   const tasksRef = collection(db, "tasks");
-  let q;
 
-  if (role === "admin") {
-    // מנהל רואה הכל
-    q = query(tasksRef, orderBy("createdAt", "desc"));
-  } else if (role === "lawyer" || role === "intern" || role === "secretary") {
-    // תפקידים אחרים – רואים מה שהוקצה להם
-    q = query(
-      tasksRef,
-      where("assignedTo", "==", uid),
-      orderBy("createdAt", "desc")
-    );
-  } else {
-    // בלי role – לא נטען כלום
-    return [];
-  }
+  // משימות שהוקצו למשתמש
+  const qAssigned = query(
+    tasksRef,
+    where("assignedToEmail", "==", email),
+    orderBy("createdAt", "desc")
+  );
 
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({
-    id: d.id,
-    ...d.data(),
-  }));
+  // משימות שהמשתמש יצר
+  const qCreated = query(
+    tasksRef,
+    where("createdByEmail", "==", email),
+    orderBy("createdAt", "desc")
+  );
+
+  const [snapAssigned, snapCreated] = await Promise.all([
+    getDocs(qAssigned),
+    getDocs(qCreated),
+  ]);
+
+  const assigned = snapAssigned.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const created = snapCreated.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+  // איחוד + הסרת כפילויות
+  const combined = [...assigned, ...created];
+  const unique = Array.from(new Map(combined.map((t) => [t.id, t])).values());
+
+  return unique;
 }

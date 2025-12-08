@@ -1,121 +1,57 @@
-import { useRouter } from "expo-router";
+// app/tasks.jsx
+
 import { useEffect, useState } from "react";
-import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
 import { useAuth } from "../src/context/AuthContext";
 import { getTasksForUser } from "../src/firebase/taskFunctions";
+import { useRouter } from "expo-router";
 
 export default function Tasks() {
-  const { user, role, loading } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
+
   const [tasks, setTasks] = useState([]);
-  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) {
-      loadTasks();
-    }
-  }, [loading, user, role]);
+    if (user?.email) loadTasks();
+  }, [user]);
 
   const loadTasks = async () => {
     try {
-      setRefreshing(true);
-      const data = await getTasksForUser({ role, uid: user.uid });
+      const data = await getTasksForUser(user.email);
       setTasks(data);
     } catch (e) {
       console.log("Error loading tasks:", e);
-    } finally {
-      setRefreshing(false);
     }
   };
-
-  const getStatusLabel = (status) => {
-    switch (status) {
-      case "open":
-        return "פתוחה";
-      case "in_progress":
-        return "בטיפול";
-      case "done":
-        return "סגורה";
-      default:
-        return status;
-    }
-  };
-
-  const getPriorityLabel = (priority) => {
-    switch (priority) {
-      case "high":
-        return "גבוהה";
-      case "medium":
-        return "בינונית";
-      case "low":
-        return "נמוכה";
-      default:
-        return priority;
-    }
-  };
-
-  if (loading) {
-    return (
-      <View style={styles.container}>
-        <Text style={{ color: "white" }}>טוען משימות...</Text>
-      </View>
-    );
-  }
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.headerRow}>
-        <Text style={styles.title}>משימות</Text>
+      <Text style={styles.title}>המשימות שלי</Text>
 
-        {/* כפתור יצירת משימה – רק למנהל ולעו״ד */}
-        {(role === "admin" || role === "lawyer") && (
-                <TouchableOpacity
-                style={styles.addButton}
-                onPress={() => router.push("/create-task")}
-                >
-                <Text style={styles.addButtonText}>+ משימה חדשה</Text>
-                </TouchableOpacity>
-        )}
-      </View>
+      <TouchableOpacity
+        style={styles.addButton}
+        onPress={() => router.push("/create-task")}
+      >
+        <Text style={styles.addButtonText}>+ משימה חדשה</Text>
+      </TouchableOpacity>
 
       {tasks.length === 0 ? (
-        <Text style={styles.emptyText}>לא נמצאו משימות עבור המשתמש.</Text>
+        <Text style={styles.empty}>אין משימות להצגה</Text>
       ) : (
         tasks.map((task) => (
           <View key={task.id} style={styles.card}>
-            <Text style={styles.taskTitle}>{task.title}</Text>
-            {task.description ? (
-              <Text style={styles.desc}>{task.description}</Text>
-            ) : null}
+            <Text style={styles.cardTitle}>{task.title}</Text>
+            <Text style={styles.cardDesc}>{task.description}</Text>
 
-            <View style={styles.row}>
-              <View style={[styles.chip, styles.statusChip]}>
-                <Text style={styles.chipText}>
-                  סטטוס: {getStatusLabel(task.status)}
-                </Text>
-              </View>
-
-              <View style={[styles.chip, styles.priorityChip]}>
-                <Text style={styles.chipText}>
-                  עדיפות: {getPriorityLabel(task.priority)}
-                </Text>
-              </View>
-            </View>
+            <Text style={styles.chip}>נוצר על ידי: {task.createdByEmail}</Text>
+            <Text style={styles.chipPurple}>הוקצה ל: {task.assignedToEmail}</Text>
           </View>
         ))
       )}
 
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={() => router.replace("/dashboard")}
-      >
-        <Text style={styles.backText}>↩ חזרה לדשבורד</Text>
+      <TouchableOpacity onPress={() => router.replace("/dashboard")}>
+        <Text style={styles.back}>↩ חזרה לדשבורד</Text>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -131,81 +67,57 @@ const styles = StyleSheet.create({
     backgroundColor: bg,
     padding: 20,
   },
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-  },
   title: {
-    color: "#ffffff",
+    color: "#fff",
     fontSize: 26,
     fontWeight: "bold",
+    marginBottom: 16,
     textAlign: "right",
-    flex: 1,
   },
-    addButton: {
+  addButton: {
     backgroundColor: primary,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    padding: 12,
     borderRadius: 10,
-    marginTop: 20,
-    },
-
+    marginBottom: 20,
+    alignSelf: "flex-start",
+  },
   addButtonText: {
-    color: "#ffffff",
+    color: "#fff",
     fontWeight: "bold",
   },
-  emptyText: {
-    color: "#9CA3AF",
-    fontSize: 14,
-    marginTop: 20,
+  empty: {
+    color: "#777",
     textAlign: "center",
+    marginTop: 20,
   },
   card: {
     backgroundColor: cardBg,
-    borderRadius: 16,
     padding: 16,
+    borderRadius: 12,
     marginBottom: 12,
   },
-  taskTitle: {
-    color: "#F9FAFB",
+  cardTitle: {
+    color: "#fff",
     fontSize: 18,
     fontWeight: "bold",
     textAlign: "right",
   },
-  desc: {
-    color: "#D1D5DB",
-    fontSize: 14,
+  cardDesc: {
+    color: "#ccc",
     marginTop: 4,
     textAlign: "right",
   },
-  row: {
-    flexDirection: "row-reverse",
-    marginTop: 10,
-  },
   chip: {
-    borderRadius: 999,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    marginLeft: 8,
+    marginTop: 8,
+    color: "#4C6FFF",
   },
-  statusChip: {
-    backgroundColor: "#1D4ED8",
+  chipPurple: {
+    marginTop: 4,
+    color: "#A855F7",
   },
-  priorityChip: {
-    backgroundColor: "#9333EA",
-  },
-  chipText: {
-    color: "#ffffff",
-    fontSize: 12,
-  },
-  backButton: {
-    marginTop: 20,
-  },
-  backText: {
+  back: {
     color: "#60A5FA",
+    marginTop: 20,
     textAlign: "center",
-    fontSize: 16,
   },
 });

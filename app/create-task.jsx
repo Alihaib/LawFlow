@@ -1,3 +1,5 @@
+// app/create-task.jsx
+
 import { useState } from "react";
 import {
   View,
@@ -5,58 +7,42 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Platform,
   KeyboardAvoidingView,
+  Platform,
 } from "react-native";
-import { useAuth } from "../src/context/AuthContext";
 import { useRouter } from "expo-router";
 import { createTask } from "../src/firebase/taskFunctions";
+import { useAuth } from "../src/context/AuthContext";
 
 export default function CreateTask() {
-  const { user, role } = useAuth();
   const router = useRouter();
+  const { user } = useAuth();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("medium");
-  const [assignedTo, setAssignedTo] = useState("");
+  const [assignedEmail, setAssignedEmail] = useState("");
   const [error, setError] = useState("");
 
   const handleCreate = async () => {
-    if (!title) {
-      setError("יש להזין כותרת למשימה");
-      return;
-    }
+    if (!title.trim()) return setError("יש להזין כותרת למשימה");
+    if (!assignedEmail.includes("@"))
+      return setError("יש להזין אימייל תקין");
 
     try {
-      setError("");
       await createTask({
         title,
         description,
         priority,
-        dueDate: null,
-        createdBy: user.uid,
-        createdByRole: role,
-        assignedTo: assignedTo || user.uid, // אם לא הזין – למשימת עצמי
+        assignedToEmail: assignedEmail,
       });
 
       router.replace("/tasks");
     } catch (e) {
       console.log("CreateTask Error:", e);
-      setError("שגיאה ביצירת המשימה, נסה שוב");
+      setError("שגיאה ביצירת המשימה");
     }
   };
-
-  if (role !== "admin" && role !== "lawyer") {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.noAccess}>רק מנהל תחום או עו״ד יכולים ליצור משימות.</Text>
-        <TouchableOpacity onPress={() => router.replace("/dashboard")}>
-          <Text style={styles.back}>↩ חזרה לדשבורד</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
 
   return (
     <KeyboardAvoidingView
@@ -65,64 +51,46 @@ export default function CreateTask() {
     >
       <Text style={styles.title}>יצירת משימה חדשה</Text>
 
-      <Text style={styles.label}>כותרת המשימה</Text>
+      <Text style={styles.label}>כותרת</Text>
       <TextInput
-        placeholder="לדוגמה: פתיחת תיק ללקוח חדש"
-        placeholderTextColor="#888"
         style={styles.input}
+        placeholder="לדוגמה: פתיחת תיק"
+        placeholderTextColor="#aaa"
+        textAlign="right"
         value={title}
         onChangeText={setTitle}
-        textAlign="right"
       />
 
-      <Text style={styles.label}>תיאור המשימה</Text>
+      <Text style={styles.label}>תיאור</Text>
       <TextInput
-        placeholder="פרטים נוספים, מסמכים נדרשים וכו׳"
-        placeholderTextColor="#888"
         style={[styles.input, { height: 80 }]}
-        value={description}
-        onChangeText={setDescription}
-        textAlignVertical="top"
+        placeholder="פרטים נוספים"
+        placeholderTextColor="#aaa"
         multiline
         textAlign="right"
+        value={description}
+        onChangeText={setDescription}
       />
 
-      <Text style={styles.label}>עדיפות</Text>
-      <View style={styles.row}>
-        {["low", "medium", "high"].map((p) => (
-          <TouchableOpacity
-            key={p}
-            style={[
-              styles.chip,
-              priority === p && styles.chipSelected,
-            ]}
-            onPress={() => setPriority(p)}
-          >
-            <Text style={styles.chipText}>
-              {p === "low" ? "נמוכה" : p === "medium" ? "בינונית" : "גבוהה"}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      <Text style={styles.label}>מי יקבל את המשימה? (UID)</Text>
+      <Text style={styles.label}>אימייל של מי שמקבל משימה</Text>
       <TextInput
-        placeholder="אופציונלי – UID של משתמש"
-        placeholderTextColor="#888"
         style={styles.input}
-        value={assignedTo}
-        onChangeText={setAssignedTo}
+        placeholder="example@gmail.com"
+        placeholderTextColor="#aaa"
         textAlign="right"
+        autoCapitalize="none"
+        value={assignedEmail}
+        onChangeText={setAssignedEmail}
       />
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <TouchableOpacity style={styles.button} onPress={handleCreate}>
-        <Text style={styles.buttonText}>שמור משימה</Text>
+        <Text style={styles.buttonText}>צור משימה</Text>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => router.replace("/tasks")}>
-        <Text style={styles.back}>↩ חזרה לרשימת המשימות</Text>
+        <Text style={styles.back}>↩ חזרה למשימות</Text>
       </TouchableOpacity>
     </KeyboardAvoidingView>
   );
@@ -133,80 +101,31 @@ const cardBg = "#111827";
 const primary = "#4C6FFF";
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: bg,
-    padding: 20,
-  },
+  container: { flex: 1, backgroundColor: bg, padding: 20 },
   title: {
-    color: "#ffffff",
     fontSize: 24,
     fontWeight: "bold",
-    marginBottom: 16,
+    color: "#fff",
     textAlign: "right",
+    marginBottom: 12,
   },
-  label: {
-    color: "#E5E7EB",
-    fontSize: 14,
-    marginTop: 10,
-    marginBottom: 4,
-    textAlign: "right",
-  },
+  label: { color: "#ccc", marginTop: 10, textAlign: "right" },
   input: {
     backgroundColor: cardBg,
     borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    padding: 12,
+    marginTop: 5,
     color: "#fff",
     borderWidth: 1,
-    borderColor: "#374151",
-  },
-  row: {
-    flexDirection: "row-reverse",
-    marginTop: 6,
-  },
-  chip: {
-    backgroundColor: "#1F2937",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    marginLeft: 8,
-  },
-  chipSelected: {
-    backgroundColor: primary,
-  },
-  chipText: {
-    color: "#ffffff",
-    fontSize: 13,
+    borderColor: "#333",
   },
   button: {
     backgroundColor: primary,
+    padding: 15,
     borderRadius: 12,
-    paddingVertical: 12,
     marginTop: 20,
   },
-  buttonText: {
-    color: "#ffffff",
-    textAlign: "center",
-    fontWeight: "bold",
-    fontSize: 16,
-  },
-  error: {
-    color: "#F87171",
-    textAlign: "right",
-    marginTop: 6,
-    fontSize: 13,
-  },
-  back: {
-    color: "#60A5FA",
-    textAlign: "center",
-    marginTop: 16,
-    fontSize: 14,
-  },
-  noAccess: {
-    color: "#F87171",
-    textAlign: "center",
-    marginTop: 50,
-    fontSize: 16,
-  },
+  buttonText: { color: "#fff", textAlign: "center", fontWeight: "bold" },
+  back: { color: "#60A5FA", textAlign: "center", marginTop: 20 },
+  error: { color: "red", textAlign: "right", marginTop: 10 },
 });
